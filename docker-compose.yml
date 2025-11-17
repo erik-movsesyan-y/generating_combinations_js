@@ -1,0 +1,40 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: combos-mysql-js
+    environment:
+      MYSQL_ROOT_PASSWORD: RootPass!123
+      MYSQL_DATABASE: combos
+      MYSQL_USER: combos_user
+      MYSQL_PASSWORD: StrongPass!123
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-pRootPass!123"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: .
+    container_name: combos-api-js
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DB_HOST: mysql           
+      DB_USER: combos_user
+      DB_PASSWORD: StrongPass!123
+      DB_NAME: combos
+      PORT: 3000
+    ports:
+      - "3000:3000"
+    command: ["node", "src/server.js"]   
+
+volumes:
+  mysql_data:
